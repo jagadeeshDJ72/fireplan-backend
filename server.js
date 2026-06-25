@@ -210,7 +210,7 @@ app.get('/api/blogs', async (req, res) => {
     const total = await Blog.countDocuments(filter);
     const blogs = await Blog.find(filter)
       .sort({ publishedAt:-1 }).skip(skip).limit(parseInt(limit))
-      .select('title slug excerpt category tags publishedAt readTime views');
+      .select('title slug excerpt category tags coverImage publishedAt readTime views');
     res.json({ blogs, total, page:parseInt(page), pages:Math.ceil(total/parseInt(limit)) });
   } catch { res.status(500).json({ error:'Server error' }); }
 });
