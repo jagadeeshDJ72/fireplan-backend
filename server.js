@@ -275,8 +275,10 @@ app.post('/api/admin/blogs', requireAdmin, async (req, res) => {
       return res.status(400).json({ error:'Title, excerpt, content, category required' });
     let slug = makeSlug(title);
     if (await Blog.findOne({ slug })) slug += '-' + Date.now().toString().slice(-4);
+    const { coverImage } = req.body;
     const blog = await Blog.create({
       title, slug, excerpt, content, category,
+      coverImage: coverImage||'',
       tags: tags||[],
       readTime: readTime || Math.ceil(content.replace(/<[^>]+>/g,'').split(' ').length/200),
       published: !!published,
@@ -296,6 +298,7 @@ app.put('/api/admin/blogs/:id', requireAdmin, async (req, res) => {
     if (content)  blog.content  = content;
     if (category) blog.category = category;
     if (tags)     blog.tags     = tags;
+    if (req.body.coverImage !== undefined) blog.coverImage = req.body.coverImage;
     if (readTime) blog.readTime = readTime;
     else if (content) blog.readTime = Math.ceil(content.replace(/<[^>]+>/g,'').split(' ').length/200);
     if (published !== undefined) {
