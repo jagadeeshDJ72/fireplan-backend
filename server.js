@@ -94,6 +94,18 @@ const pageSchema = new mongoose.Schema({
 });
 const Page = mongoose.model('Page', pageSchema);
 
+const bookSchema = new mongoose.Schema({
+  title:        { type:String, required:true, trim:true },
+  author:       { type:String, required:true, trim:true },
+  coverImage:   { type:String, required:true },
+  amazonLink:   { type:String, default:'' },
+  flipkartLink: { type:String, default:'' },
+  category:     { type:String, default:'Personal Finance' },
+  displayOrder: { type:Number, default:0 },
+  createdAt:    { type:Date, default:Date.now },
+});
+const Book = mongoose.model('Book', bookSchema);
+
 // ── HELPERS ──
 const JWT_SECRET = process.env.JWT_SECRET || 'mcm-dev-secret';
 const ADMIN_KEY  = process.env.ADMIN_KEY  || 'admin-dev-key';
@@ -364,6 +376,37 @@ app.get('/api/admin/users', requireAdmin, async (req, res) => {
   try {
     const users = await User.find().sort({ joinedAt:-1 }).select('-password');
     res.json({ users });
+  } catch { res.status(500).json({ error:'Server error' }); }
+});
+
+// ════════════════════════════════════
+// ── BOOKS ROUTES ──
+// ════════════════════════════════════
+
+// GET all books — public, used by frontend books page
+app.get('/api/books', async (req, res) => {
+  try {
+    const books = await Book.find().sort({ displayOrder:1, createdAt:-1 });
+    res.json({ books });
+  } catch { res.status(500).json({ error:'Server error' }); }
+});
+
+// POST add a book — admin only
+app.post('/api/admin/books', requireAdmin, async (req, res) => {
+  try {
+    const { title, author, coverImage, amazonLink, flipkartLink, category, displayOrder } = req.body;
+    if (!title || !author || !coverImage)
+      return res.status(400).json({ error:'Title, author, and cover image required' });
+    const book = await Book.create({ title, author, coverImage, amazonLink:amazonLink||'', flipkartLink:flipkartLink||'', category:category||'Personal Finance', displayOrder:displayOrder||0 });
+    res.status(201).json({ book });
+  } catch(err) { console.error(err); res.status(500).json({ error:'Server error' }); }
+});
+
+// DELETE a book — admin only
+app.delete('/api/admin/books/:id', requireAdmin, async (req, res) => {
+  try {
+    await Book.findByIdAndDelete(req.params.id);
+    res.json({ success:true });
   } catch { res.status(500).json({ error:'Server error' }); }
 });
 
